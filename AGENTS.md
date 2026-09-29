@@ -58,6 +58,10 @@ app > widgets > features > entities > shared
 - Use TanStack Query for server state and Zustand for client/UI state.
 - Keep analytics event names and properties centralized under `src/shared/lib/analytics`.
 
+## Meemong Figma implementation
+
+For Figma implementation, follow [Meemong Figma workflow](../meemong-flutter-app/docs/meemong-figma-workflow.md), owned by the Meemong Flutter repository for the app and its hair-consultation, jobs/resumes, and shampoo-area webviews. Build or align reusable code components corresponding to Figma components before composing pages; do not duplicate those components per page. Follow this repository's component/layer conventions. If the relative link is unavailable in a different checkout layout, locate `meemong-flutter-app/docs/meemong-figma-workflow.md` in the available workspace before implementing; do not maintain a separate policy copy here.
+
 ## Verification
 
 - Add or update tests for changed domain logic, analytics helpers, API behavior, and shared utilities.
