@@ -7,7 +7,6 @@ export type ShampooRoomImage = {
 export type ShampooRoomUser = {
   name: string;
   anonymousNumber: number;
-  address?: string | null;
   address2?: string | null;
 };
 

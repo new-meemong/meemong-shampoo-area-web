@@ -10,7 +10,7 @@ import HeartIcon from '@/assets/icons/mdi_heart.svg';
 
 import formatAddress from '@/shared/lib/format-address';
 import formatDateTime from '@/shared/lib/formatDateTime';
-import { ShampooRoomCard, type ShampooRoomListItem } from '@/entities/shampoo-room';
+import { ShampooRoomCard } from '@/entities/shampoo-room';
 import ShampooRoomWritePostButton from './components/shampoo-room-write-post-button';
 import ShampooRoomVideoAdBanner from './components/shampoo-room-video-ad-banner';
 
@@ -41,14 +41,6 @@ const FILTER_TABS: Array<{
 ];
 
 const VIDEO_AD_INSERT_AFTER_POST_COUNT = 3;
-
-const getPostAddress = (post: ShampooRoomListItem) => {
-  const listAddress = post.address?.trim();
-  if (listAddress) return listAddress;
-
-  const userAddress = post.user.address?.trim();
-  return userAddress ?? '';
-};
 
 export default function ShampooRoomList() {
   const {
@@ -147,7 +139,7 @@ export default function ShampooRoomList() {
                 <ShampooRoomCard
                   post={post}
                   formattedDate={formatDateTime(post.createdAt)}
-                  formattedAddress={getPostAddress(post) ? formatAddress(getPostAddress(post)) : ''}
+                  formattedAddress={formatAddress(post.address?.trim() ?? '')}
                   showCategoryLabel={categoryTab === 'ALL'}
                   onClick={() => handlePostClick(post)}
                 />
