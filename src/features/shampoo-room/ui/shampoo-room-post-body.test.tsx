@@ -13,8 +13,8 @@ it('교육 글의 원본 URL을 숨기고 브라우저에서 원본 피드로 �
   const { container } = render(
     <ShampooRoomPostBody category="EDUCATION" content={'신청 안내\n' + feed} source="web" />,
   );
-  expect(container.textContent).toBe('신청 안내\n링크 이동');
-  expect(screen.getByRole('link', { name: '링크 이동' }).getAttribute('href')).toBe(feed);
+  expect(container.textContent).toBe('신청 안내\n교육신청');
+  expect(screen.getByRole('link', { name: '교육신청' }).getAttribute('href')).toBe(feed);
 });
 
 it.each([

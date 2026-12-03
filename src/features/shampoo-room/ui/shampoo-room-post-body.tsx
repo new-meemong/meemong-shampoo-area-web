@@ -29,7 +29,7 @@ function renderEducationLink(text: string, index: number, source: AppSource) {
           if (source === 'app' && openExternalLinkInApp(url.href)) event.preventDefault();
         }}
       >
-        링크 이동
+        교육신청
       </a>
       {text.slice(address.length)}
     </span>
