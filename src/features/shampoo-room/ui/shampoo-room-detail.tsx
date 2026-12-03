@@ -269,7 +269,7 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
                 <p
                   className={`typo-body-1-semibold ${detail.isMine ? 'text-negative-light' : 'text-label-default'}`}
                 >
-                  {detail.isOfficial ? '미몽 공식' : detail.user && getDisplayName(getAnonymousDisplayName(detail.user))}
+                  {getDisplayName(detail.user ? getAnonymousDisplayName(detail.user) : '글쓴이')}
                 </p>
                 <p className="typo-body-3-regular text-label-info">
                   {formatDateTime(detail.createdAt)}
