@@ -125,6 +125,7 @@ function ImageViewerModalContent({
                         src={image}
                         alt={`이미지`}
                         fill
+                        unoptimized
                         className="object-contain"
                         sizes="100vw"
                         priority

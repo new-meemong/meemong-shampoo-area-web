@@ -23,7 +23,8 @@ export type ShampooRoomListItem = {
   createdAt: string;
   updatedAt: string;
   isMine: boolean;
-  user: ShampooRoomUser;
+  isOfficial?: boolean;
+  user: ShampooRoomUser | null;
 };
 
 export type ShampooRoomDetail = ShampooRoomListItem & {

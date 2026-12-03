@@ -7,6 +7,7 @@ import {
 } from '@/entities/shampoo-room';
 import { closeAppWebView, normalizeSource } from '@/shared/lib/app-bridge';
 
+import ShampooRoomPostBody from './shampoo-room-post-body';
 import CommentIcon from '@/assets/icons/comment.svg';
 import HeartIcon from '@/assets/icons/mdi_heart.svg';
 import MoreHorizontalIcon from '@/assets/icons/more-horizontal.svg';
@@ -268,7 +269,7 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
                 <p
                   className={`typo-body-1-semibold ${detail.isMine ? 'text-negative-light' : 'text-label-default'}`}
                 >
-                  {getDisplayName(getAnonymousDisplayName(detail.user))}
+                  {detail.isOfficial ? '미몽 공식' : detail.user && getDisplayName(getAnonymousDisplayName(detail.user))}
                 </p>
                 <p className="typo-body-3-regular text-label-info">
                   {formatDateTime(detail.createdAt)}
@@ -278,9 +279,7 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
             </div>
           </div>
           <h1 className="mt-2 typo-title-3-semibold text-label-default">{detail.title}</h1>
-          <p className="mt-3 whitespace-pre-wrap typo-body-1-long-regular text-label-default">
-            {detail.content}
-          </p>
+          <ShampooRoomPostBody category={detail.category} content={detail.content} source={source} />
 
           {detail.images.length > 0 && (
             <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-hide">
