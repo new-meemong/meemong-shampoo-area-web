@@ -78,7 +78,7 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
     const shareUrlString = shareUrl.toString();
 
     if (navigator.share) {
-      await navigator.share({ url: shareUrlString, title: detail?.title ?? '샴푸실 게시글' });
+      await navigator.share({ url: shareUrlString, title: detail?.title ?? '커뮤니티 게시글' });
       return;
     }
 
@@ -245,7 +245,7 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
   return (
     <div className={SHAMPOO_ROOM_DETAIL_PAGE_CLASS_NAME}>
       <SiteHeader
-        title="샴푸실"
+        title="커뮤니티"
         showBackButton
         onBackClick={handleBackClick}
         rightComponent={
