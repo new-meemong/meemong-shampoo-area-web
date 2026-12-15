@@ -1,12 +1,16 @@
-import CommentIcon from '@/assets/icons/comment.svg';
-import EyeIcon from '@/assets/icons/eye.svg';
-import HeartIcon from '@/assets/icons/mdi_heart.svg';
+import CommentIcon from '@/assets/icons/community-comment.svg';
+import EyeIcon from '@/assets/icons/community-eye.svg';
+import HeartIcon from '@/assets/icons/community-heart.svg';
 import type { ShampooRoomListItem } from '../model/types';
 
 type ShampooRoomCardProps = {
-  post: ShampooRoomListItem;
+  post: Pick<
+    ShampooRoomListItem,
+    'title' | 'content' | 'images' | 'category' | 'viewCount' | 'likeCount' | 'commentCount'
+  >;
   formattedDate: string;
   formattedAddress: string;
+  divider?: boolean;
   showCategoryLabel?: boolean;
   onClick?: () => void;
 };
@@ -22,6 +26,7 @@ export default function ShampooRoomCard({
   post,
   formattedDate,
   formattedAddress,
+  divider = false,
   showCategoryLabel = false,
   onClick,
 }: ShampooRoomCardProps) {
@@ -32,40 +37,44 @@ export default function ShampooRoomCard({
     <button
       type="button"
       onClick={onClick}
-      className="w-full text-left px-5 py-4 border-b border-border-default"
+      className={`w-full text-left px-5 py-4 block ${divider ? 'shadow-[inset_0_1px_#eff1f4]' : ''}`}
     >
-      <div className={`w-full ${hasImage ? 'flex items-start gap-2' : ''}`}>
+      <div className={`w-full ${hasImage ? 'flex items-start gap-3' : ''}`}>
         <div className="min-w-0 flex-1">
-          <div className="typo-body-2-regular text-label-info">
+          <div className="text-[13px] leading-5 text-[#99a2ad]">
             {formattedDate} · {formattedAddress || '-'}
           </div>
-          <p className="mt-1 typo-body-1-medium text-label-strong truncate">{post.title}</p>
-          <p className="mt-1 typo-body-2-long-regular text-label-info truncate">{post.content}</p>
+          <p className="mt-1 text-base font-medium leading-6 text-[#1d2024] truncate">
+            {post.title}
+          </p>
+          <p className="mt-1 text-[15px] leading-[22px] text-[#525a66] truncate">{post.content}</p>
         </div>
         {hasImage && (
-          <div className="size-20 shrink-0 overflow-hidden rounded-4">
+          <div className="size-20 shrink-0 overflow-hidden rounded-[6px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={firstImageUrl} alt="게시글 이미지" className="size-full object-cover" />
           </div>
         )}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-3">
+      <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <HeartIcon className="size-4 fill-label-info" />
-            <span className="typo-body-2-regular text-label-info">{post.likeCount}</span>
+            <span className="text-[13px] leading-5 text-[#99a2ad]">{post.likeCount}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <CommentIcon className="size-4 fill-label-info" />
-            <span className="typo-body-2-regular text-label-info">{post.commentCount}</span>
+            <span className="text-[13px] leading-5 text-[#99a2ad]">{post.commentCount}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <EyeIcon className="size-4 fill-label-info" />
-            <span className="typo-body-2-regular text-label-info">{post.viewCount}</span>
+            <span className="text-[13px] leading-5 text-[#99a2ad]">{post.viewCount}</span>
           </div>
         </div>
         {showCategoryLabel && (
-          <span className="typo-body-3-medium text-primary-deep">{CATEGORY_LABEL_MAP[post.category]}</span>
+          <span className="rounded-[6px] bg-[#eff1f4] px-1.5 py-0.5 text-xs font-medium leading-[18px] text-[#525a66]">
+            {CATEGORY_LABEL_MAP[post.category]}
+          </span>
         )}
       </div>
     </button>

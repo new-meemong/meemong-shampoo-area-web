@@ -137,7 +137,8 @@ export const getUserSelectedRegionData = (): SelectedRegion | null => {
     if (typeof parsed.key !== 'string') return null;
     if (!Array.isArray(parsed.values)) return null;
 
-    return parsed;
+    const first = parsed.values.find((value) => typeof value === 'string' && value.length > 0);
+    return first ? { key: parsed.key, values: [first] } : null;
   } catch {
     return null;
   }

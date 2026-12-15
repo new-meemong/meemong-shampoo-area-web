@@ -18,3 +18,4 @@ export { default as useSelectedRegion } from './model/use-selected-region';
 
 // API
 export * from './api';
+export { default as ShampooRoomSearch } from './ui/shampoo-room-search';

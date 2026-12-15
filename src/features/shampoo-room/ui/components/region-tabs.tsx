@@ -1,3 +1,4 @@
+import Check from '@/assets/icons/community-check.svg';
 import { cn, Separator } from '@/shared';
 import type { SelectedRegion } from '@/shared/lib/auth';
 
@@ -8,22 +9,28 @@ function RegionTab({
   value,
   onChange,
   selected,
+  district = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   selected: boolean;
+  district?: boolean;
 }) {
   return (
     <button
       type="button"
       className={cn(
-        'w-full px-5 py-4 text-label-default text-left',
-        selected ? 'typo-body-1-semibold bg-alternative' : 'typo-body-1-regular bg-white',
+        'flex w-full items-center justify-between px-4 text-left text-sm',
+        district ? 'h-10 text-sm' : 'h-12 text-base',
+        selected ? 'font-semibold text-[#2f343c]' : 'text-[#525a66]',
+        selected && !district && 'bg-[#f8f9fb]',
       )}
+      aria-pressed={selected}
       onClick={() => onChange(value)}
     >
       {label}
+      {district && selected && <Check aria-hidden />}
     </button>
   );
 }
@@ -46,14 +53,14 @@ export default function RegionTabs({
   return (
     <div className="h-full">
       <div className="flex h-full">
-        <div className="flex-1 overflow-y-auto scrollbar-hide">
+        <div className="w-28 shrink-0 overflow-y-auto scrollbar-hide">
           {REGION_KEYS.map((region) => (
             <RegionTab
               key={region}
               label={region}
               value={region}
               onChange={onSelectKey}
-              selected={selectedRegion?.key === region}
+              selected={regionKey === region}
             />
           ))}
         </div>
@@ -61,6 +68,7 @@ export default function RegionTabs({
         <div className="flex-1 overflow-y-auto scrollbar-hide">
           {regionOptions.map((value, index) => (
             <RegionTab
+              district
               key={value}
               label={index === 0 ? `${regionKey} ${value}` : value}
               value={value}

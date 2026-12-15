@@ -38,7 +38,7 @@ function renderEducationLink(text: string, index: number, source: AppSource) {
 
 export default function ShampooRoomPostBody({ category, content, source }: Props) {
   return (
-    <p className="mt-3 whitespace-pre-wrap typo-body-1-long-regular text-label-default">
+    <p className="mt-3 whitespace-pre-wrap break-words text-base leading-6 text-[#2f343c]">
       {category === 'EDUCATION'
         ? content
             .split(/(https?:\/\/[^\s<>"'“”‘’]+)/gi)

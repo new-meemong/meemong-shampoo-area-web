@@ -5,7 +5,7 @@ export default function getAnonymousDisplayName(user: ShampooRoomUser) {
     return '글쓴이';
   }
 
-  if (user.anonymousNumber >= 1) {
+  if (user.anonymousNumber !== null && user.anonymousNumber >= 1) {
     return `익명${user.anonymousNumber}`;
   }
 

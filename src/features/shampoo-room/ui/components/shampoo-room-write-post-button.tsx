@@ -2,7 +2,7 @@
 
 import type * as React from 'react';
 
-import EditIcon from '@/assets/icons/edit.svg';
+import PlusIcon from '@/assets/icons/community-plus.svg';
 import { cn } from '@/shared/lib/utils';
 
 interface ShampooRoomWritePostButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -16,13 +16,14 @@ export default function ShampooRoomWritePostButton({
   return (
     <button
       className={cn(
-        'flex items-center justify-center rounded-full bg-[#222222] active:bg-[#333333] touch-manipulation shadow-heavy disabled:pointer-events-none w-15 h-15',
+        'flex items-center justify-center rounded-full bg-[#3f4651] gap-1 text-white text-sm font-semibold px-4 active:bg-[#333333] touch-manipulation shadow-heavy disabled:pointer-events-none h-11',
         className,
       )}
       type="button"
       {...props}
     >
-      <EditIcon className="text-white" />
+      <PlusIcon />
+      글쓰기
     </button>
   );
 }

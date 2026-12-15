@@ -3,6 +3,13 @@ import { describe, expect, test } from 'vitest';
 import { resolveAnalyticsScreen } from './route-screen';
 
 describe('resolveAnalyticsScreen', () => {
+  test('keeps community search out of post detail counts', () => {
+    expect(resolveAnalyticsScreen('/posts/search')).toEqual({
+      screenName: 'shampoo_area_post_search',
+      screenPathTemplate: '/posts/search',
+    });
+  });
+
   test('maps post detail without exposing the post id', () => {
     expect(resolveAnalyticsScreen('/posts/12345')).toEqual({
       screenName: 'shampoo_area_post_detail',

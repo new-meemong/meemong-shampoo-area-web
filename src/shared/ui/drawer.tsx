@@ -42,11 +42,15 @@ function DrawerContent({
   className,
   children,
   hideHandle = false,
+  overlayClassName,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Content> & { hideHandle?: boolean }) {
+}: React.ComponentProps<typeof DrawerPrimitive.Content> & {
+  hideHandle?: boolean;
+  overlayClassName?: string;
+}) {
   return (
     <DrawerPortal data-slot="drawer-portal">
-      <DrawerOverlay />
+      <DrawerOverlay className={overlayClassName} />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
         className={cn(

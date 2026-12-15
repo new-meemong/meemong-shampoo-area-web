@@ -6,7 +6,7 @@ export type ShampooRoomImage = {
 
 export type ShampooRoomUser = {
   name: string;
-  anonymousNumber: number;
+  anonymousNumber: number | null;
   address2?: string | null;
 };
 
@@ -36,6 +36,7 @@ export type ShampooRoomDetail = ShampooRoomListItem & {
 export type ShampooRoomCommentReply = {
   id: number;
   content: string;
+  isDeleted: boolean;
   isSecret: boolean;
   isEdited: boolean;
   createdAt: string;
@@ -44,15 +45,7 @@ export type ShampooRoomCommentReply = {
   user: ShampooRoomUser;
 };
 
-export type ShampooRoomComment = {
-  id: number;
-  content: string;
-  isSecret: boolean;
-  isEdited: boolean;
-  createdAt: string;
-  updatedAt: string;
-  isMine: boolean;
-  user: ShampooRoomUser;
+export type ShampooRoomComment = ShampooRoomCommentReply & {
   replies: ShampooRoomCommentReply[];
 };
 
@@ -90,5 +83,4 @@ export type CreateShampooRoomCommentRequest = {
 
 export type UpdateShampooRoomCommentRequest = {
   content: string;
-  isSecret?: boolean;
 };

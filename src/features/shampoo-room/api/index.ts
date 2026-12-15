@@ -108,3 +108,20 @@ export const updateShampooRoomComment = async (
 export const deleteShampooRoomComment = async (shampooRoomId: string, shampooRoomCommentId: number) => {
   await apiClient.delete<null>(`${API_PREFIX}/${shampooRoomId}/comments/${shampooRoomCommentId}`);
 };
+
+type SearchPost = Pick<ShampooRoomListItem, 'id' | 'title' | 'category' | 'address' | 'createdAt' | 'viewCount' | 'likeCount' | 'commentCount'> & {
+  contentPreview: string;
+  imageList: ShampooRoomListItem['images'];
+};
+
+export type RecentSearch = { id: string; rawQuery: string; query: string };
+
+export const searchPosts = (query: string, category: ShampooRoomListItem['category'] | undefined, orderBy: 'latest' | 'relevance', cursor?: string) =>
+  apiClient.getList<SearchPost>(API_PREFIX + '/searches', {
+    searchParams: appendSearchParams({ query, category, orderBy, __nextCursor: cursor }),
+  });
+
+export const recordSearch = (query: string) => apiClient.post(API_PREFIX + '/searches', { query });
+export const getRecentSearches = () => apiClient.getList<RecentSearch>(API_PREFIX + '/recent-searches');
+export const deleteRecentSearch = (id?: string) =>
+  apiClient.delete(API_PREFIX + '/recent-searches' + (id ? '/' + encodeURIComponent(id) : ''));

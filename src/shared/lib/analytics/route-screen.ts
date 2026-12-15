@@ -18,6 +18,11 @@ const routeMatchers: RouteMatcher[] = [
     screenPathTemplate: '/posts',
   },
   {
+    pattern: /^\/posts\/search$/,
+    screenName: 'shampoo_area_post_search',
+    screenPathTemplate: '/posts/search',
+  },
+  {
     pattern: /^\/posts\/create$/,
     screenName: 'shampoo_area_post_create',
     screenPathTemplate: '/posts/create',

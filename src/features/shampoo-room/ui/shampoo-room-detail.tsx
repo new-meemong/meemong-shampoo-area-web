@@ -2,45 +2,51 @@
 
 import {
   getAnonymousDisplayName,
-  type ShampooRoomComment,
+  CommunityActions,
+  CommunityAvatar,
+  ShampooRoomCommentCard,
   type ShampooRoomCommentReply,
 } from '@/entities/shampoo-room';
 import { closeAppWebView, normalizeSource } from '@/shared/lib/app-bridge';
 
+import { useRef, useState, useEffect } from 'react';
+import { format } from 'date-fns';
+import { notifyPostDeleted } from './components/post-deleted-toast';
+import CommunityConfirm from './components/community-confirm';
+import CommentInput from './components/comment-input';
+import LikeIcon from '@/assets/icons/community-like.svg';
 import ShampooRoomPostBody from './shampoo-room-post-body';
-import CommentIcon from '@/assets/icons/comment.svg';
+import CommentIcon from '@/assets/icons/community-chat.svg';
 import HeartIcon from '@/assets/icons/mdi_heart.svg';
-import MoreHorizontalIcon from '@/assets/icons/more-horizontal.svg';
-import Checkbox from '@/shared/ui/checkbox';
-import LockIcon from '@/assets/icons/lock.svg';
-import { MoreOptionsMenu } from '@/shared/ui/more-options-menu';
-import ProfileIcon from '@/assets/icons/profile.svg';
-import ReplyIcon from '@/assets/icons/reply.svg';
 import { SEARCH_PARAMS } from '@/shared/constants/search-params';
-import ShareIcon from '@/assets/icons/share.svg';
+import ShareIcon from '@/assets/icons/community-share.svg';
 import { SiteHeader } from '@/shared/ui/site-header';
 import { StoreFloatingButton } from '@/shared/ui/store-floating-button';
 import useShowImageViewerModal from '@/shared/ui/hooks/use-show-image-viewer-modal';
-import useShowModal from '@/shared/ui/hooks/use-show-modal';
-import formatDateTime from '@/shared/lib/formatDateTime';
 import { useRouterWithUser } from '@/shared/hooks/use-router-with-user';
 import { useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
 import { useShampooRoomDetail } from '../model/use-shampoo-room-detail';
 
 type ShampooRoomDetailProps = {
   postId: string;
 };
 
-const SHAMPOO_ROOM_DETAIL_PAGE_CLASS_NAME =
-  'min-w-[375px] w-full h-screen mx-auto bg-white flex flex-col';
+const SHAMPOO_ROOM_DETAIL_PAGE_CLASS_NAME = 'w-full h-dvh mx-auto bg-white flex flex-col';
 
 export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
-  const { back, push, replace } = useRouterWithUser();
+  const { back, push, replace, userId } = useRouterWithUser();
   const showImageViewerModal = useShowImageViewerModal();
-  const showModal = useShowModal();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [deleting, setDeleting] = useState<'post' | number | null>(null);
+  const [edited, setEdited] = useState(false);
+  useEffect(() => {
+    if (!edited) return;
+    const timer = setTimeout(() => setEdited(false), 2000);
+    return () => clearTimeout(timer);
+  }, [edited]);
   const searchParams = useSearchParams();
   const source = normalizeSource(searchParams.get(SEARCH_PARAMS.SOURCE));
+  const fromSearch = searchParams.get('from') === 'search';
   const isSharedView = searchParams.get(SEARCH_PARAMS.VIEW) === 'shared';
   const {
     detail,
@@ -65,7 +71,9 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
     handleCommentCompositionStart,
     handleCommentCompositionEnd,
     setCommentInput,
-    replyTargetCommentId,
+    replyTarget,
+    canChooseSecret,
+    cancelComment,
     setReplyTargetCommentId,
     editTarget,
     setEditTarget,
@@ -94,85 +102,6 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
     return name === '글쓴이' ? '익명' : name;
   };
 
-  const startEditComment = (comment: ShampooRoomComment | ShampooRoomCommentReply) => {
-    setEditTarget({ id: comment.id, content: comment.content });
-    setCommentInput(comment.content);
-    setIsSecretComment(comment.isSecret);
-    setReplyTargetCommentId(null);
-  };
-
-  const canViewCommentContent = (comment: ShampooRoomComment) =>
-    !comment.isSecret || !!detail?.isMine || comment.isMine;
-
-  const canViewReplyContent = (reply: ShampooRoomCommentReply, parentComment: ShampooRoomComment) =>
-    !reply.isSecret || !!detail?.isMine || parentComment.isMine || reply.isMine;
-
-  const canReplyToComment = (comment: ShampooRoomComment) => {
-    if (!comment.isSecret) return true;
-    return !!detail?.isMine || comment.isMine;
-  };
-
-  useEffect(() => {
-    if (!replyTargetCommentId) return;
-
-    const targetComment = comments.find((comment) => comment.id === replyTargetCommentId);
-    if (!targetComment) return;
-
-    const canReply = !targetComment.isSecret || !!detail?.isMine || targetComment.isMine;
-
-    if (!canReply) {
-      setReplyTargetCommentId(null);
-    }
-  }, [comments, detail?.isMine, replyTargetCommentId, setReplyTargetCommentId]);
-
-  const renderReply = (reply: ShampooRoomCommentReply, parentComment: ShampooRoomComment) => (
-    <div key={reply.id} className="flex gap-3 p-5 bg-alternative rounded-6">
-      <ReplyIcon className="size-4.5 fill-label-strong shrink-0 mt-1" />
-      {!canViewReplyContent(reply, parentComment) ? (
-        <div className="flex flex-1 items-center justify-between gap-3">
-          <div className="flex items-center gap-1">
-            <p className="typo-body-2-regular text-label-info">비밀댓글입니다</p>
-            <LockIcon className="size-3.5 fill-label-placeholder" />
-          </div>
-          <p className="typo-body-3-regular text-label-info">{formatDateTime(reply.createdAt)}</p>
-        </div>
-      ) : (
-        <div className="flex flex-1 flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <ProfileIcon className="size-8 rounded-6 bg-label-default" />
-              <p
-                className={`typo-body-1-semibold ${reply.isMine ? 'text-negative-light' : 'text-label-default'}`}
-              >
-                {getDisplayName(getAnonymousDisplayName(reply.user))}
-              </p>
-              {reply.isSecret && <LockIcon className="size-3.5 fill-label-placeholder" />}
-            </div>
-            {!isSharedView && reply.isMine && (
-              <MoreOptionsMenu
-                trigger={<MoreHorizontalIcon className="size-6" />}
-                options={[
-                  { label: '수정하기', onClick: () => startEditComment(reply) },
-                  {
-                    label: '삭제하기',
-                    onClick: () => deleteCommentMutation.mutate(reply.id),
-                    className: 'text-negative',
-                  },
-                ]}
-                contentClassName="-right-[14px]"
-              />
-            )}
-          </div>
-          <p className="typo-body-1-long-regular text-label-default">{reply.content}</p>
-          <p className="typo-body-3-regular text-label-info">
-            {formatDateTime(reply.createdAt)}
-            {reply.isEdited ? ' · 수정됨' : ''}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-
   if (isLoading || !detail) {
     return (
       <div className={SHAMPOO_ROOM_DETAIL_PAGE_CLASS_NAME}>
@@ -185,7 +114,7 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
   }
 
   const handleBackClick = () => {
-    if (source === 'app') {
+    if (!fromSearch && source === 'app') {
       const closed = closeAppWebView('close');
       if (closed) return;
     }
@@ -196,41 +125,69 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
     push(`/posts/edit/${detail.id}`);
   };
 
-  const handleDeletePostClick = () => {
-    showModal({
-      id: `shampoo-room-delete-modal-${detail.id}`,
-      text: '게시글을 삭제할까요?',
-      buttons: [
-        { label: '취소' },
-        {
-          label: '삭제하기',
-          textColor: 'text-negative',
-          disabled: deletePostMutation.isPending,
-          onClick: () => {
-            deletePostMutation.mutate(undefined, {
-              onSuccess: () => {
-                if (source === 'app') {
-                  const closed = closeAppWebView('close');
-                  if (closed) return;
-                }
-
-                replace('/posts');
-              },
-            });
-          },
+  const confirmDelete = () => {
+    if (typeof deleting === 'number') {
+      deleteCommentMutation.mutate(deleting);
+      return;
+    }
+    if (deleting === 'post')
+      deletePostMutation.mutate(undefined, {
+        onSuccess: () => {
+          notifyPostDeleted(userId);
+          if (fromSearch) return back();
+          if (source === 'app' && closeAppWebView('close')) return;
+          replace('/posts');
         },
-      ],
-    });
+      });
   };
 
-  const moreOptions = [
-    { label: '수정하기', onClick: handleEditPostClick },
-    {
-      label: '삭제하기',
-      onClick: handleDeletePostClick,
-      className: 'text-negative',
-    },
-  ];
+  const nameOf = (item: ShampooRoomCommentReply) =>
+    getDisplayName(getAnonymousDisplayName(item.user));
+  const dateOf = (value: string) => format(new Date(value), 'MM/dd HH:mm');
+  const renderComment = (
+    item: ShampooRoomCommentReply,
+    divider: boolean,
+    parent?: ShampooRoomCommentReply,
+  ) => (
+    <ShampooRoomCommentCard
+      key={item.id}
+      comment={item}
+      name={nameOf(item)}
+      formattedDate={dateOf(item.createdAt)}
+      reply={!!parent}
+      divider={divider}
+      // Deleted roots lose isMine, but the server still unmasks replies for their author.
+      hidden={
+        item.isSecret &&
+        !detail.isMine &&
+        !item.isMine &&
+        !parent?.isMine &&
+        (!parent?.isDeleted || item.content === '비밀댓글입니다.')
+      }
+      disabled={isCommentInputLocked || deleteCommentMutation.isPending}
+      onReply={
+        isSharedView || parent
+          ? undefined
+          : () => {
+              if (editTarget) cancelComment();
+              setReplyTargetCommentId(item.id);
+              inputRef.current?.focus();
+            }
+      }
+      onEdit={
+        isSharedView
+          ? undefined
+          : () => {
+              setEditTarget(item.id);
+              setCommentInput(item.content);
+              setIsSecretComment(false);
+              setReplyTargetCommentId(null);
+              requestAnimationFrame(() => inputRef.current?.focus());
+            }
+      }
+      onDelete={isSharedView ? undefined : () => setDeleting(item.id)}
+    />
+  );
 
   const hasCommentInput = commentInput.trim().length > 0;
   const isSubmitDisabled =
@@ -250,44 +207,46 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
         onBackClick={handleBackClick}
         rightComponent={
           !isSharedView && detail.isMine ? (
-            <MoreOptionsMenu
-              trigger={<MoreHorizontalIcon className="size-6" />}
-              options={moreOptions}
-              triggerClassName="size-10 rounded-4 flex items-center justify-center"
-              contentClassName="-right-[14px]"
+            <CommunityActions
+              post
+              onEdit={handleEditPostClick}
+              onDelete={() => setDeleting('post')}
+              disabled={deletePostMutation.isPending}
             />
           ) : null
         }
       />
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto scrollbar-hide">
         <div className="p-5">
-          <div className="flex justify-start">
-            <div className="flex items-center gap-2">
-              <ProfileIcon className="size-10 rounded-6 bg-label-default" />
-              <div className="flex flex-col">
-                <p
-                  className={`typo-body-1-semibold ${detail.isMine ? 'text-negative-light' : 'text-label-default'}`}
-                >
-                  {getDisplayName(detail.user ? getAnonymousDisplayName(detail.user) : '글쓴이')}
-                </p>
-                <p className="typo-body-3-regular text-label-info">
-                  {formatDateTime(detail.createdAt)}
-                  {detail.isEdited ? ' · 수정됨' : ''}
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <CommunityAvatar post />
+            <div>
+              <p className="text-base font-semibold leading-6 text-[#2f343c]">
+                {getDisplayName(detail.user ? getAnonymousDisplayName(detail.user) : '글쓴이')}
+              </p>
+              <p className="text-[13px] leading-5 text-[#525a66]">
+                {dateOf(detail.createdAt)}
+                {detail.isEdited && ' [수정됨]'}
+              </p>
             </div>
           </div>
-          <h1 className="mt-2 typo-title-3-semibold text-label-default">{detail.title}</h1>
-          <ShampooRoomPostBody category={detail.category} content={detail.content} source={source} />
+          <h1 className="mt-5 text-xl font-semibold leading-[30px] text-[#2f343c]">
+            {detail.title}
+          </h1>
+          <ShampooRoomPostBody
+            category={detail.category}
+            content={detail.content}
+            source={source}
+          />
 
           {detail.images.length > 0 && (
-            <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-hide">
+            <div className="mt-5 flex gap-3 overflow-x-auto scrollbar-hide">
               {detail.images.map((image, index) => (
                 <button
                   key={`${image.imageUrl}-${index}`}
                   type="button"
-                  className="size-[140px] shrink-0 rounded-6 overflow-hidden border border-border-default"
+                  className="size-[140px] shrink-0 rounded-[10px] overflow-hidden"
                   onClick={() =>
                     showImageViewerModal({
                       images: imageUrls,
@@ -308,120 +267,42 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
         </div>
 
         {!isSharedView && (
-          <div className="px-5 py-3 flex items-center justify-around">
+          <div className="flex h-14 text-sm text-[#525a66]">
             <button
-              type="button"
+              aria-label={'좋아요 ' + detail.likeCount}
+              aria-pressed={detail.isLiked}
+              disabled={likeMutation.isPending}
               onClick={() => likeMutation.mutate()}
-              className={`inline-flex items-center gap-1 typo-body-2-medium ${
-                detail.isLiked ? 'text-negative' : 'text-label-info'
-              }`}
+              className="flex flex-1 items-center justify-center gap-1"
             >
-              <HeartIcon
-                className={`size-5 ${detail.isLiked ? 'fill-negative-light' : 'fill-label-info'}`}
-              />
+              {detail.isLiked ? <HeartIcon className="size-5 fill-negative-light" /> : <LikeIcon />}
               {detail.likeCount}
             </button>
             <button
-              type="button"
-              className="inline-flex items-center gap-1 typo-body-2-medium text-label-info"
+              aria-label={'댓글 ' + detail.commentCount}
+              className="flex flex-1 items-center justify-center gap-1"
+              onClick={() => inputRef.current?.focus()}
             >
-              <CommentIcon className="size-5 fill-label-info" />
+              <CommentIcon />
               {detail.commentCount}
             </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1 typo-body-2-medium text-label-info"
-            >
-              <ShareIcon className="size-5 fill-label-info" />
+            <button className="flex flex-1 items-center justify-center gap-1" onClick={handleShare}>
+              <ShareIcon />
               공유
             </button>
           </div>
         )}
-        <div className="w-full h-1.5 bg-alternative" />
-
+        <div className="h-1.5 bg-[#f8f9fb]" />
         <div>
-          {comments.length === 0 ? (
-            <p className="p-5 typo-body-2-regular text-label-info">댓글이 없습니다.</p>
-          ) : (
-            comments.map((comment, index) => (
-              <div
-                key={comment.id}
-                ref={hasNextPage && index === observerTargetIndex ? observerRef : undefined}
-                className="p-5 border-b border-border-default"
-              >
-                {canViewCommentContent(comment) ? (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <ProfileIcon className="size-8 rounded-6 bg-label-default" />
-                        <p
-                          className={`typo-body-1-semibold ${comment.isMine ? 'text-negative-light' : 'text-label-default'}`}
-                        >
-                          {getDisplayName(getAnonymousDisplayName(comment.user))}
-                        </p>
-                        {comment.isSecret && (
-                          <LockIcon className="size-3.5 fill-label-placeholder" />
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {!isSharedView && canReplyToComment(comment) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyTargetCommentId(comment.id);
-                              setEditTarget(null);
-                              setIsSecretComment(false);
-                              setCommentInput('');
-                            }}
-                            className="typo-body-2-medium text-label-info"
-                          >
-                            답글
-                          </button>
-                        )}
-                        {!isSharedView && comment.isMine && (
-                          <MoreOptionsMenu
-                            trigger={<MoreHorizontalIcon className="size-6" />}
-                            options={[
-                              { label: '수정하기', onClick: () => startEditComment(comment) },
-                              {
-                                label: '삭제하기',
-                                onClick: () => deleteCommentMutation.mutate(comment.id),
-                                className: 'text-negative',
-                              },
-                            ]}
-                            contentClassName="-right-[14px]"
-                          />
-                        )}
-                      </div>
-                    </div>
-                    <p className="mt-3 typo-body-1-long-regular text-label-default">
-                      {comment.content}
-                    </p>
-                    <p className="mt-2 typo-body-3-regular text-label-info">
-                      {formatDateTime(comment.createdAt)}
-                      {comment.isEdited ? ' · 수정됨' : ''}
-                    </p>
-                  </>
-                ) : (
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-1">
-                      <p className="typo-body-2-regular text-label-info">비밀댓글입니다</p>
-                      <LockIcon className="size-3.5 fill-label-placeholder" />
-                    </div>
-                    <p className="typo-body-3-regular text-label-info">
-                      {formatDateTime(comment.createdAt)}
-                    </p>
-                  </div>
-                )}
-                {comment.replies.length > 0 && (
-                  <div className="mt-3 flex flex-col gap-2">
-                    {comment.replies.map((reply) => renderReply(reply, comment))}
-                  </div>
-                )}
-              </div>
-            ))
-          )}
+          {comments.map((comment, index) => (
+            <div
+              key={comment.id}
+              ref={hasNextPage && index === observerTargetIndex ? observerRef : undefined}
+            >
+              {renderComment(comment, index > 0)}
+              {comment.replies.map((reply) => renderComment(reply, true, comment))}
+            </div>
+          ))}
           {isFetchingNextPage && (
             <div className="p-4 text-center typo-body-2-regular text-label-info">
               불러오는 중...
@@ -432,64 +313,47 @@ export default function ShampooRoomDetail({ postId }: ShampooRoomDetailProps) {
         </div>
       </div>
 
+      {deleting !== null && (
+        <CommunityConfirm
+          title={
+            deleting === 'post' ? '해당 글을 삭제하시겠습니까?' : '해당 댓글을 삭제하시겠습니까?'
+          }
+          onClose={() => setDeleting(null)}
+          onConfirm={confirmDelete}
+        />
+      )}
       {!isSharedView && (
-        <div className="border-t border-border-default p-3">
-          {(replyTargetCommentId || editTarget) && (
-            <div className="mb-2 flex items-center justify-between rounded-8 bg-alternative px-3 py-2">
-              <p className="typo-body-3-regular text-label-info">
-                {editTarget ? '댓글 수정 중' : `답글 작성 중 (#${replyTargetCommentId})`}
-              </p>
-              <button
-                type="button"
-                className="typo-body-3-medium text-label-default"
-                onClick={() => {
-                  setReplyTargetCommentId(null);
-                  setEditTarget(null);
-                  setIsSecretComment(false);
-                  setCommentInput('');
-                }}
-              >
-                취소
-              </button>
+        <div className="relative shrink-0">
+          {edited && (
+            <div
+              role="status"
+              className="absolute inset-x-4 bottom-full mb-3 rounded-[10px] bg-[#656769] px-4 py-3 text-sm font-semibold leading-[22px] text-white"
+            >
+              수정이 완료되었습니다!
             </div>
           )}
-          <div className="mb-2 flex justify-end">
-            <div className="inline-flex items-center gap-2">
-              <Checkbox
-                id="comment-secret-checkbox"
-                shape="square"
-                checked={isSecretComment}
-                onChange={(e) => setIsSecretComment(e.target.checked)}
-              />
-              <label
-                htmlFor="comment-secret-checkbox"
-                className="cursor-pointer typo-body-3-regular text-label-default"
-              >
-                비밀댓글
-              </label>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <input
-              value={commentInput}
-              onChange={(e) => handleCommentInputChange(e.target.value)}
-              onCompositionStart={handleCommentCompositionStart}
-              onCompositionEnd={handleCommentCompositionEnd}
-              placeholder="댓글을 입력하세요"
-              className="flex-1 rounded-6 border border-border-default px-3 py-2 typo-body-2-regular focus:outline-none focus:border-border-default"
-            />
-            <button
-              type="button"
-              onClick={handleCommentSubmit}
-              disabled={isSubmitDisabled}
-              className={`rounded-6 px-4 typo-body-2-medium text-white ${
-                hasCommentInput ? 'bg-label-default' : 'bg-label-placeholder'
-              } disabled:cursor-not-allowed`}
-            >
-              등록
-            </button>
-          </div>
+          <CommentInput
+            inputRef={inputRef}
+            label={
+              editTarget
+                ? '댓글 수정 중'
+                : replyTarget
+                  ? nameOf(replyTarget) + '님에게 답글 작성 중'
+                  : undefined
+            }
+            onCancel={cancelComment}
+            secret={canChooseSecret ? isSecretComment : undefined}
+            onSecretChange={setIsSecretComment}
+            value={commentInput}
+            onChange={handleCommentInputChange}
+            onCompositionStart={handleCommentCompositionStart}
+            onCompositionEnd={handleCommentCompositionEnd}
+            locked={isCommentInputLocked || deleteCommentMutation.isPending}
+            disabled={isSubmitDisabled || deleteCommentMutation.isPending}
+            onSubmit={async () => {
+              if (await handleCommentSubmit()) setEdited(true);
+            }}
+          />
         </div>
       )}
 

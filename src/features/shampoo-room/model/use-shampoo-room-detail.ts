@@ -28,10 +28,14 @@ export function useShampooRoomDetail(postId: string, options?: { isSharedView?: 
   const [isCommentComposing, setIsCommentComposing] = useState(false);
   const [isCommentInputLocked, setIsCommentInputLocked] = useState(false);
   const [replyTargetCommentId, setReplyTargetCommentId] = useState<number | null>(null);
-  const [editTarget, setEditTarget] = useState<{ id: number; content: string } | null>(null);
+  const [editTarget, setEditTarget] = useState<number | null>(null);
   const [isSecretComment, setIsSecretComment] = useState(false);
 
-  const { data: detail, isLoading, isError } = useQuery({
+  const {
+    data: detail,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ['shampoo-room-detail', postId],
     queryFn: () => getShampooRoomDetail(postId),
   });
@@ -56,6 +60,35 @@ export function useShampooRoomDetail(postId: string, options?: { isSharedView?: 
     () => commentsData?.pages.flatMap((page) => page.dataList) ?? [],
     [commentsData?.pages],
   );
+
+  const replyTarget = comments.find(
+    (item) =>
+      item.id === replyTargetCommentId &&
+      !item.isDeleted &&
+      (!item.isSecret || item.isMine || detail?.isMine),
+  );
+  const canChooseSecret = !editTarget && (!!replyTarget || detail?.isMine === false);
+
+  const cancelComment = useCallback(() => {
+    setCommentInput('');
+    setReplyTargetCommentId(null);
+    setEditTarget(null);
+    setIsSecretComment(false);
+  }, []);
+
+  // A disappearing target must never turn a reply into a public top-level post.
+  useEffect(() => {
+    if (replyTargetCommentId !== null && !replyTarget) cancelComment();
+    if (
+      editTarget !== null &&
+      !comments.some(
+        (root) =>
+          (!root.isDeleted && root.id === editTarget) ||
+          root.replies.some((reply) => reply.id === editTarget),
+      )
+    )
+      cancelComment();
+  }, [replyTargetCommentId, replyTarget, editTarget, comments, cancelComment]);
 
   const handleFetchNextPage = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -118,10 +151,9 @@ export function useShampooRoomDetail(postId: string, options?: { isSharedView?: 
   });
 
   const updateCommentMutation = useMutation({
-    mutationFn: (payload: { id: number; content: string; isSecret?: boolean }) =>
+    mutationFn: (payload: { id: number; content: string }) =>
       updateShampooRoomComment(postId, payload.id, {
         content: payload.content,
-        isSecret: payload.isSecret,
       }),
     onSuccess: () => {
       setEditTarget(null);
@@ -132,7 +164,8 @@ export function useShampooRoomDetail(postId: string, options?: { isSharedView?: 
 
   const deleteCommentMutation = useMutation({
     mutationFn: (commentId: number) => deleteShampooRoomComment(postId, commentId),
-    onSuccess: () => {
+    onSuccess: (_, deletedId) => {
+      if (replyTargetCommentId === deletedId || editTarget === deletedId) cancelComment();
       queryClient.invalidateQueries({ queryKey: ['shampoo-room-comments', postId] });
       queryClient.invalidateQueries({ queryKey: ['shampoo-room-detail', postId] });
       queryClient.invalidateQueries({ queryKey: ['shampoo-rooms'] });
@@ -187,7 +220,8 @@ export function useShampooRoomDetail(postId: string, options?: { isSharedView?: 
   }, []);
 
   const handleCommentSubmit = async () => {
-    if (isCommentInputLocked || isCommentComposing) return;
+    if (!detail || isSharedView || isCommentInputLocked || isCommentComposing) return;
+    if (replyTargetCommentId !== null && !replyTarget) return;
 
     const trimmed = commentInput.trim();
     if (!trimmed) return;
@@ -203,17 +237,16 @@ export function useShampooRoomDetail(postId: string, options?: { isSharedView?: 
     try {
       if (editTarget) {
         await updateCommentMutation.mutateAsync({
-          id: editTarget.id,
+          id: editTarget,
           content: trimmed,
-          isSecret: isSecretComment,
         });
-        return;
+        return true;
       }
 
       await createCommentMutation.mutateAsync({
         content: trimmed,
         ...(replyTargetCommentId ? { parentCommentId: replyTargetCommentId } : {}),
-        isSecret: isSecretComment,
+        isSecret: canChooseSecret && isSecretComment,
       });
     } catch {
       setCommentInput(previousInput);
@@ -246,7 +279,9 @@ export function useShampooRoomDetail(postId: string, options?: { isSharedView?: 
     handleCommentCompositionStart,
     handleCommentCompositionEnd,
     setCommentInput,
-    replyTargetCommentId,
+    replyTarget,
+    canChooseSecret,
+    cancelComment,
     setReplyTargetCommentId,
     editTarget,
     setEditTarget,

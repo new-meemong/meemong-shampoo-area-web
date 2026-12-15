@@ -6,19 +6,31 @@ import { cn } from '@/lib/utils';
 
 interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'default' | 'selected';
+  appearance?: 'default' | 'search';
   icon?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function Chip({ className, variant = 'default', icon, children, ...props }: ChipProps) {
+export function Chip({
+  className,
+  variant = 'default',
+  appearance = 'default',
+  icon,
+  children,
+  ...props
+}: ChipProps) {
   return (
     <button
       className={cn(
         'flex items-center justify-center gap-1 px-4 py-2 rounded-full transition-colors',
-        'typo-body-1-medium',
+        appearance === 'default' && 'typo-body-1-medium',
         variant === 'default'
           ? 'bg-white text-label-normal border border-border'
           : 'bg-label-normal text-white border-none',
+        appearance === 'search' && [
+          'h-9 min-w-12 shrink-0 px-3 py-0 text-sm font-normal leading-5',
+          variant === 'selected' ? 'bg-[#3f4651] text-white' : 'border-[#dfe2e7] text-[#2f343c]',
+        ],
         className,
       )}
       type="button"

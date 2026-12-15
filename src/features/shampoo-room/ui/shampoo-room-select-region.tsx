@@ -1,108 +1,92 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
-import { Button, Separator } from '@/shared';
+import Close from '@/assets/icons/community-close.svg';
+import { useState } from 'react';
 import type { SelectedRegion } from '@/shared/lib/auth';
+import { Drawer, DrawerContent, DrawerTitle } from '@/shared/ui/drawer';
 import { useRouterWithUser } from '@/shared/hooks/use-router-with-user';
-import { SiteHeader } from '@/shared/ui/site-header';
-
 import { ALL_OPTION, REGIONS } from '../constants/region';
 import useSelectedRegion from '../model/use-selected-region';
 import RegionTabs from './components/region-tabs';
-import SelectedRegionItem from './components/selected-region-item';
 
-const MAX_SELECTED_VALUES = 3;
+type Props = {
+  initial: SelectedRegion | null;
+  close: () => void;
+  apply: (region: SelectedRegion | null) => void;
+};
 
+export function RegionFilterSheet({ initial, close, apply }: Props) {
+  const [draft, setDraft] = useState<SelectedRegion | null>(
+    initial ?? { key: '서울', values: [ALL_OPTION] },
+  );
+  const key = (draft?.key ?? '서울') as keyof typeof REGIONS;
+  const options = [
+    ALL_OPTION,
+    ...(key === '서울'
+      ? REGIONS.서울
+      : [...(REGIONS[key] ?? [])].sort((a, b) => a.localeCompare(b, 'ko'))),
+  ];
+  return (
+    <Drawer
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DrawerContent
+        hideHandle
+        overlayClassName="bg-[#1d202470]"
+        aria-describedby={undefined}
+        className="mx-auto max-w-2xl bg-white pb-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=bottom]:rounded-t-[24px]"
+      >
+        <div className="mx-auto mt-2.5 h-1 w-[54px] shrink-0 rounded-full bg-[#dfe2e7]" />
+        <div className="flex h-[68px] shrink-0 items-center justify-between px-4">
+          <DrawerTitle className="text-lg font-semibold text-[#2f343c]">지역</DrawerTitle>
+          <button aria-label="닫기" className="grid size-8 place-items-center" onClick={close}>
+            <Close />
+          </button>
+        </div>
+        <div className="h-[440px] min-h-0 overflow-hidden">
+          <RegionTabs
+            regionKey={key}
+            selectedRegion={draft}
+            regionOptions={options}
+            onSelectKey={(key) => setDraft({ key, values: [ALL_OPTION] })}
+            onSelectValue={(value) => setDraft({ key, values: [value] })}
+          />
+        </div>
+        <div className="flex gap-[10px] px-4 pt-1">
+          <button
+            className="h-[52px] w-28 font-semibold rounded-[10px] border border-[#dfe2e7] px-5"
+            onClick={() => setDraft(null)}
+          >
+            초기화
+          </button>
+          <button
+            className="h-[52px] flex-1 rounded-[10px] bg-[#1d2024] font-semibold text-white"
+            onClick={() => apply(draft)}
+          >
+            적용하기
+          </button>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+// Preserve the existing route for older app links.
 export default function ShampooRoomSelectRegion() {
   const { userSelectedRegionData, setSelectedRegionData } = useSelectedRegion();
   const { back } = useRouterWithUser();
-
-  const [selectedRegion, setSelectedRegion] = useState<SelectedRegion | null>(userSelectedRegionData);
-
-  useEffect(() => {
-    setSelectedRegion(userSelectedRegionData);
-  }, [userSelectedRegionData]);
-
-  const handleSelectKey = (key: string) => {
-    setSelectedRegion({ key, values: [ALL_OPTION] });
-  };
-
-  const options = selectedRegion ? [ALL_OPTION, ...REGIONS[selectedRegion.key as keyof typeof REGIONS]] : [];
-
-  const handleSelectValue = (value: string) => {
-    setSelectedRegion((prev) => {
-      if (!prev) return prev;
-
-      const selectedAllOption = prev.values.includes(ALL_OPTION);
-
-      if (value === ALL_OPTION) {
-        return { ...prev, values: selectedAllOption ? [] : [ALL_OPTION] };
-      }
-
-      if (prev.values.includes(value)) {
-        return { ...prev, values: prev.values.filter((v) => v !== value && v !== ALL_OPTION) };
-      }
-
-      if (prev.values.length >= MAX_SELECTED_VALUES) return prev;
-
-      return { ...prev, values: [...prev.values.filter((v) => v !== ALL_OPTION), value] };
-    });
-  };
-
-  const handleDeleteValue = (value: string) => {
-    setSelectedRegion((prev) => {
-      if (!prev) return prev;
-
-      return { ...prev, values: prev.values.filter((v) => v !== value) };
-    });
-  };
-
-  const handleSubmit = () => {
-    const nextRegion = selectedRegion && selectedRegion.values.length > 0 ? selectedRegion : null;
-
-    setSelectedRegionData(nextRegion);
-    back();
-  };
-
   return (
-    <div className="min-w-[375px] w-full mx-auto flex flex-col h-screen bg-white">
-      <SiteHeader title="게시글 지역" showBackButton />
-      <div className="flex flex-col px-5 py-10 gap-2">
-        <p className="typo-title-3-semibold text-label-default">검색할 지역을 선택해주세요</p>
-        <p className="typo-body-1-regular text-label-sub">도 단위 1개 혹은 구 단위 3개까지 선택할 수 있습니다.</p>
-      </div>
-
-      <Separator />
-
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
-        <RegionTabs
-          regionKey={selectedRegion?.key ?? ''}
-          regionOptions={options}
-          selectedRegion={selectedRegion}
-          onSelectKey={handleSelectKey}
-          onSelectValue={handleSelectValue}
-        />
-      </div>
-
-      {selectedRegion && selectedRegion.values.length > 0 && (
-        <div className="px-5 py-3 flex flex-col gap-2 bg-alternative">
-          {selectedRegion.values.map((value) => (
-            <SelectedRegionItem
-              key={value}
-              value={value}
-              regionKey={selectedRegion.key}
-              onDelete={handleDeleteValue}
-            />
-          ))}
-        </div>
-      )}
-
-      <div className="px-5 pt-3 pb-6">
-        <Button size="lg" className="rounded-4 w-full" onClick={handleSubmit}>
-          확인
-        </Button>
-      </div>
-    </div>
+    <RegionFilterSheet
+      key={JSON.stringify(userSelectedRegionData)}
+      initial={userSelectedRegionData}
+      close={back}
+      apply={(region) => {
+        setSelectedRegionData(region);
+        back();
+      }}
+    />
   );
 }

@@ -1,12 +1,14 @@
 'use client';
 
-import type { ComponentType, MouseEvent, SVGProps } from 'react';
+import PostDeletedToast from './components/post-deleted-toast';
 
-import CommentIcon from '@/assets/icons/comment.svg';
-import CloseIcon from '@/assets/icons/close.svg';
-import LocationIcon from '@/assets/icons/location.svg';
-import ProfileIcon from '@/assets/icons/profile.svg';
-import HeartIcon from '@/assets/icons/mdi_heart.svg';
+import type { ComponentType, SVGProps } from 'react';
+
+import CommentIcon from '@/assets/icons/community-comments.svg';
+import { RegionFilterSheet } from './shampoo-room-select-region';
+import DownIcon from '@/assets/icons/community-down.svg';
+import ProfileIcon from '@/assets/icons/community-mine.svg';
+import Search from '@/assets/icons/community-search.svg';
 
 import formatAddress from '@/shared/lib/format-address';
 import formatDateTime from '@/shared/lib/formatDateTime';
@@ -32,25 +34,25 @@ const FILTER_TABS: Array<{
   label: string;
   value: FilterTab;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
-  iconClassName?: string;
 }> = [
-  { label: '내 글', value: 'MINE', icon: ProfileIcon, iconClassName: 'fill-label-info' },
-  { label: '댓글 단', value: 'COMMENTED', icon: CommentIcon, iconClassName: 'fill-positive' },
-  { label: '추천', value: 'LIKED', icon: HeartIcon, iconClassName: 'fill-negative-light' },
-  { label: '지역', value: 'REGION', icon: LocationIcon },
+  { label: '내 글', value: 'MINE', icon: ProfileIcon },
+  { label: '댓글 단', value: 'COMMENTED', icon: CommentIcon },
+  { label: '지역', value: 'REGION', icon: DownIcon },
 ];
 
 const VIDEO_AD_INSERT_AFTER_POST_COUNT = 3;
 
 export default function ShampooRoomList() {
   const {
+    push,
     categoryTab,
     setCategoryTab,
     filterTab,
-    hasSelectedRegion,
-    selectedRegionLabel,
+    regionOpen,
+    region,
+    closeRegion,
+    applyRegion,
     handleFilterTabClick,
-    handleClearSelectedRegion,
     posts,
     isLoading,
     isFetchingNextPage,
@@ -66,18 +68,19 @@ export default function ShampooRoomList() {
     posts.length > 0 ? Math.min(VIDEO_AD_INSERT_AFTER_POST_COUNT - 1, posts.length - 1) : -1;
 
   return (
-    <div className="min-w-[375px] w-full h-screen mx-auto flex flex-col bg-white">
-      <div className="px-5 pt-4 pb-2">
+    <div className="w-full h-dvh mx-auto flex flex-col bg-white">
+      <PostDeletedToast />
+      <div className="px-5 py-2">
         <div className="flex gap-2 overflow-x-auto scrollbar-hide">
           {CATEGORY_TABS.map((tab) => (
             <button
               key={tab.value}
               type="button"
               onClick={() => setCategoryTab(tab.value)}
-              className={`shrink-0 rounded-6 border border-border-default px-3 py-2 typo-body-2-medium ${
+              className={`shrink-0 rounded-[10px] border border-[#dfe2e7] px-3 h-9 text-sm ${
                 categoryTab === tab.value
-                  ? 'bg-label-default text-white'
-                  : 'bg-white text-label-sub'
+                  ? 'bg-[#3f4651] border-transparent text-white'
+                  : 'bg-white text-[#2f343c]'
               }`}
             >
               {tab.label}
@@ -86,44 +89,37 @@ export default function ShampooRoomList() {
         </div>
       </div>
 
-      <div className="px-5 pb-3">
+      <div className="px-5 pb-2">
         <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+          <button
+            type="button"
+            aria-label="커뮤니티 검색"
+            onClick={() => push('/posts/search')}
+            className="h-8 shrink-0 flex items-center gap-1 rounded-full bg-[#eff1f4] text-[#2f343c] px-3 text-sm"
+          >
+            <Search /> 검색
+          </button>
           {FILTER_TABS.map((tab) => {
             const selected = filterTab === tab.value;
-            const isRegionTab = tab.value === 'REGION';
-            const showRegionClear = isRegionTab && hasSelectedRegion;
-
             return (
               <button
                 key={tab.value}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => handleFilterTabClick(tab.value)}
-                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 typo-body-3-medium transition-colors ${
-                  selected
-                    ? 'bg-label-default border-label-default text-white'
-                    : 'bg-white border-border-default text-label-info'
-                }`}
+                className={`shrink-0 inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm ${tab.value === 'REGION' ? 'flex-row-reverse' : ''} ${selected ? 'bg-[#3f4651] text-white' : 'bg-[#eff1f4] text-[#2f343c]'}`}
               >
-                {!showRegionClear && (
-                  <tab.icon className={`size-4 ${tab.iconClassName ?? 'fill-label-info'}`} />
-                )}
-                {tab.value === 'REGION' ? selectedRegionLabel : tab.label}
-                {showRegionClear && (
-                  <CloseIcon
-                    className="size-4 pl-1 fill-label-placeholder"
-                    onClick={(e: MouseEvent<SVGSVGElement>) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleClearSelectedRegion();
-                    }}
-                  />
-                )}
+                <tab.icon className={selected ? 'brightness-0 invert' : ''} />
+                {tab.label}
               </button>
             );
           })}
         </div>
       </div>
 
+      <p className="mx-4 mb-2 rounded-[10px] bg-[#f8f9fb] py-2.5 text-center text-sm leading-5 text-[#525a66]">
+        커뮤니티 글은 고객에게 노출되지 않습니다
+      </p>
       <div className="flex-1 overflow-y-auto">
         {isLoading ? (
           <div className="p-5 typo-body-2-regular text-label-info">불러오는 중...</div>
@@ -137,6 +133,7 @@ export default function ShampooRoomList() {
                 ref={hasNextPage && index === observerTargetIndex ? observerRef : undefined}
               >
                 <ShampooRoomCard
+                  divider={index > 0}
                   post={post}
                   formattedDate={formatDateTime(post.createdAt)}
                   formattedAddress={formatAddress(post.address?.trim() ?? '')}
@@ -157,8 +154,10 @@ export default function ShampooRoomList() {
         )}
       </div>
 
+      {regionOpen && <RegionFilterSheet initial={region} close={closeRegion} apply={applyRegion} />}
+
       <ShampooRoomWritePostButton
-        className="fixed right-5 bottom-5"
+        className="fixed right-4 bottom-4"
         onClick={handleWritePostClick}
       />
     </div>
