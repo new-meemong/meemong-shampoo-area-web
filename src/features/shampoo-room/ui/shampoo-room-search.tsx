@@ -102,7 +102,7 @@ export default function ShampooRoomSearch() {
   }
   const page = results.data?.pages[0];
   return (
-    <main className="min-h-dvh bg-white text-[#2f343c]">
+    <main className="h-dvh overflow-y-auto bg-white text-[#2f343c]">
       <PostDeletedToast />
       {clearing && (
         <CommunityConfirm
